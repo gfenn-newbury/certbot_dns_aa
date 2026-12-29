@@ -1,5 +1,6 @@
 import logging
 import os
+import shutil
 import time
 from certbot import errors
 from certbot.plugins import dns_common
@@ -65,8 +66,12 @@ class Authenticator(dns_common.DNSAuthenticator):
         options.add_argument("--no-sandbox")
         options.add_argument("--disable-dev-shm-usage")
 
+        # Prefer the system chromedriver: distro packages keep it in step with the
+        # installed Chromium, whereas webdriver-manager may download a newer version.
+        driver_path = shutil.which("chromedriver") or ChromeDriverManager().install()
+        logger.debug(f"Using chromedriver at {driver_path}")
         driver = webdriver.Chrome(
-            service=ChromeService(ChromeDriverManager().install()), options=options
+            service=ChromeService(driver_path), options=options
         )
         wait = WebDriverWait(driver, 15)
 
